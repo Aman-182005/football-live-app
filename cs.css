@@ -1,0 +1,28 @@
+.section-title {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 16px 0 8px;
+  text-transform: uppercase;
+}
+/* 🔴 LIVE MATCH GLOW */
+.match.live {
+  border-left: 3px solid #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  animation: liveGlow 1.5s infinite alternate;
+}
+
+/* pulse animation */
+@keyframes liveGlow {
+  from {
+    box-shadow: 0 0 5px rgba(34, 197, 94, 0.3);
+  }
+  to {
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.7);
+  }
+}
+
+/* LIVE text styling */
+.live-text {
+  color: #22c55e;
+  font-weight: 600;
+}

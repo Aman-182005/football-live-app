@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Football</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0f172a;
+  color: #fff;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.app {
+  max-width: 500px;
+  margin: auto;
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.header h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.time {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.section-title {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 16px 0 8px;
+  text-transform: uppercase;
+}
+
+/* Match Card */
+.match {
+  background: #1e293b;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  transition: 0.2s;
+}
+
+.match:hover {
+  background: #263449;
+}
+
+.league {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+/* Teams */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.team {
+  font-size: 14px;
+  flex: 1;
+}
+
+.team.away {
+  text-align: right;
+}
+
+/* Score */
+.score-box {
+  text-align: center;
+  min-width: 70px;
+}
+
+.score {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.status {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.live {
+  color: #22c55e;
+}
+
+.ft {
+  color: #94a3b8;
+}
+
+.ht {
+  color: #facc15;
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  color: #94a3b8;
+  margin-top: 20px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <h1>⚽ Live Scores</h1>
+    <div class="time" id="time"></div>
+  </div>
+
+  <div id="matches-container">
+    <div class="loading">Loading matches...</div>
+  </div>
+
+</div>
+
+<script>
+
+let matches = [];
+
+// Time
+function updateTime() {
+  const now = new Date();
+  document.getElementById("time").innerText =
+    now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// Fetch
+async function fetchMatches() {
+  try {
+    const res = await fetch("http://localhost:5000/api/matches");
+    const data = await res.json();
+
+    if (!data.matches) {
+      document.getElementById("matches-container").innerHTML =
+        "<div class='loading'>No matches</div>";
+      return;
+    }
+
+    matches = data.matches.map(m => ({
+      id: m.id,
+      league: m.competition.name,
+      home: m.homeTeam.name,
+      away: m.awayTeam.name,
+      homeScore: m.score.fullTime.home ?? "-",
+      awayScore: m.score.fullTime.away ?? "-",
+      status: m.status
+    }));
+
+    render();
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById("matches-container").innerHTML =
+      "<div class='loading'>Error loading</div>";
+  }
+}
+
+// Status formatting
+function getStatus(s) {
+  if (s === "IN_PLAY") return "<span class='live-text'>● LIVE</span>";
+  if (s === "PAUSED") return "<span class='ht'>HT</span>";
+  if (s === "FINISHED") return "<span class='ft'>FT</span>";
+  return "<span class='ft'>NS</span>";
+}
+// Render
+function render() {
+  const container = document.getElementById("matches-container");
+
+  if (matches.length === 0) {
+    container.innerHTML = "<div class='loading'>No matches found</div>";
+    return;
+  }
+
+  const live = matches.filter(m => m.status === "IN_PLAY");
+  const finished = matches.filter(m => m.status === "FINISHED");
+  const upcoming = matches.filter(m => m.status === "SCHEDULED");
+
+  function renderSection(title, data, alwaysShow = false) {
+    if (data.length === 0 && !alwaysShow) return "";
+
+    return `
+      <div class="section-title">${title}</div>
+      ${
+        data.length === 0
+          ? "<div class='loading'>No matches</div>"
+          : data.map(m => `
+            <div class="match ${m.status === "IN_PLAY" ? "live" : ""}">
+              <div class="league">${m.league}</div>
+
+              <div class="row">
+                <div class="team">${m.home}</div>
+
+                <div class="score-box">
+                  <div class="score">${m.homeScore} - ${m.awayScore}</div>
+                  <div class="status">${getStatus(m.status)}</div>
+                </div>
+
+                <div class="team away">${m.away}</div>
+              </div>
+            </div>
+          `).join("")
+      }
+    `;
+  }
+
+  container.innerHTML =
+    renderSection("🔴 Live Matches", live, true) +   // 👈 always show
+    renderSection("⚪ Upcoming", upcoming) +
+    renderSection("⚫ Finished", finished);
+}
+// Load + refresh
+fetchMatches();
+setInterval(fetchMatches, 30000);
+
+</script>
+
+</body>
+</html>
